@@ -17,6 +17,7 @@ An AS5600 magnetic rotary sensor detects the azipod direction, while a linear po
 - 2 × 10 kΩ linear potentiometers
 - 2 × stripboards (perfboards)
 - Wires and pin headers
+- 2 × 18650 rechargeable batteries + power bank case for each
 
 ### Mechanical parts
 
