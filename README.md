@@ -6,6 +6,8 @@ This project is a DIY dual azipod controller designed for [Virtual Sailor NG](ht
 
 An AS5600 magnetic rotary sensor detects the azipod direction, while a linear potentiometer controls the throttle.
 
+![Prototype(img/prototype.jpg)
+
 ## Components and materials
 
 ### Electronics
