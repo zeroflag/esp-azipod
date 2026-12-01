@@ -88,6 +88,8 @@ Connect the AS5600 sensor and throttle potentiometer to the corresponding develo
 
 ## Software and calibration
 
+### TODO
+
 Upload the controller firmware to both WeMos D1 Mini boards and configure Virtual Sailor NG to recognize the controllers.
 
 Calibrate the throttle potentiometers and AS5600 sensors to ensure that the full mechanical range corresponds to the desired throttle and azipod rotation range.
