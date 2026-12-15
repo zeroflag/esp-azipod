@@ -102,7 +102,7 @@ variable: has-change
 
 ( *** Main *** )
 
-3    constant: MIN_CHANGE
+5    constant: MIN_CHANGE
 50   constant: DELAY ( ms )
 5000 constant: IDLE_TIMEOUT ( ms )
 
@@ -160,10 +160,10 @@ variable: has-change
     ['] poll-sensors catch
     case
       EI2C of
-        println: 'I2C communication error.'
+        println: 'I2C error.'
       endof
       ENETCON of
-        println: 'Network communication error.'
+        println: 'Network error.'
         connect
       endof
       throw

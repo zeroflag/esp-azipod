@@ -315,6 +315,9 @@ bool check_delta(uint16_t packet_id, uint32_t last_packet_id) {
 void on_data(struct packet_t packet, struct azipod_state_t *state) {
   if (check_delta(packet.id, state->last_packet_id)) {
     state->last_packet_id = packet.id;
+    /* printf("Raw %s throttle: %d; angle: %d.\n", */
+    /*        state->side == PORT_SIDE ? "Port" : "Starboard", */
+    /*        packet.throttle, packet.angle); */
     update_throttle(state, packet);
     update_rotary(state, packet);
   }
