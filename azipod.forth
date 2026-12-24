@@ -46,14 +46,29 @@ exception: EI2C
 ( *** Potentiometer analog input *** )
 
 0 init-variable: throttle
+0 init-variable: filtered
+
+: potmeter-init ( -- )
+  adc-read 10 * filtered ! ;
 
 : potmeter-read ( -- n )
   adc-read
   8 1 do
+    2 ms
     adc-read +
   loop
   3 rshift  \ div by 8
   dup 1023 > if drop 1023 then ;
+
+\ EMA with alpha = 0.2
+\ y(n) = 0.2 * x(n) + 0.8 * y(n-1)
+: filter ( raw -- filtered )
+  10 *
+  2 *
+  filtered @ 8 * +
+  10 /
+  dup filtered !
+  10 / ;
 
 ( *** Networking *** )
 
@@ -102,7 +117,7 @@ variable: has-change
 
 ( *** Main *** )
 
-5    constant: MIN_CHANGE
+1    constant: MIN_CHANGE
 50   constant: DELAY ( ms )
 5000 constant: IDLE_TIMEOUT ( ms )
 
@@ -117,6 +132,7 @@ variable: has-change
 
 : poll-potmeter ( -- )
   potmeter-read
+  filter
   dup throttle @ changed? if
     print: "Throttle: " dup . cr
     throttle !
@@ -155,6 +171,7 @@ variable: has-change
   cr name type
   println: " ready."
   as5600-init
+  potmeter-init
   connect
   begin
     ['] poll-sensors catch
