@@ -54,7 +54,7 @@ exception: EI2C
 : potmeter-read ( -- n )
   adc-read
   8 1 do
-    2 ms
+    1 ms
     adc-read +
   loop
   3 rshift  \ div by 8
