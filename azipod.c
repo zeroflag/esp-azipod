@@ -286,9 +286,9 @@ void update_throttle(struct azipod_state_t *state, const struct packet_t packet)
     if (emit(select_joy(state->side), ABS_X, pct)) {
       state->throttle_value = throttle;
 
-      logmsg("%s Throttle: %u (%u%%)\n",
+      logmsg("%s Throttle: %u (%u%%); Raw: %u\n",
              state->side == PORT_SIDE ? "Port" : "Starboard",
-             throttle, pct);
+             throttle, pct, packet.throttle);
 
       replicate_throttle(pct, state);
       play_controller_sounds(pct, state);
@@ -303,9 +303,10 @@ void update_rotary(struct azipod_state_t *state, const struct packet_t packet) {
     if (emit(select_joy(state->side), ABS_RX, angle)) {
       state->rotary_angle = angle;
 
-      logmsg("%s Rotary %u°\n",
+      logmsg("%s Rotary %u°; Raw: %u\n",
              state->side == PORT_SIDE ? "Port" : "Starboard",
-             angle);
+             angle,
+             packet.angle);
 
       replicate_rotary(angle, state);
     }
@@ -333,9 +334,6 @@ bool check_delta(uint16_t packet_id, uint32_t last_packet_id) {
 void on_data(struct packet_t packet, struct azipod_state_t *state) {
   if (check_delta(packet.id, state->last_packet_id)) {
     state->last_packet_id = packet.id;
-    /* logmsg("Raw %s throttle: %d; angle: %d.\n", */
-    /*        state->side == PORT_SIDE ? "Port" : "Starboard", */
-    /*        packet.throttle, packet.angle); */
     update_throttle(state, packet);
     update_rotary(state, packet);
   }
