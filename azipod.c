@@ -83,6 +83,24 @@ void handle_signal(int signal) {
   running = 0;
 }
 
+void logmsg(const char *fmt, ...) {
+  time_t now = time(NULL);
+  struct tm *t = localtime(&now);
+
+  printf("[%04d-%02d-%02d %02d:%02d:%02d] ",
+      t->tm_year + 1900,
+      t->tm_mon + 1,
+      t->tm_mday,
+      t->tm_hour,
+      t->tm_min,
+      t->tm_sec);
+
+  va_list args;
+  va_start(args, fmt);
+  vprintf(fmt, args);
+  va_end(args);
+}
+
 int audio_init(void) {
   ma_result result = ma_engine_init(NULL, &audio_engine);
 
@@ -138,7 +156,7 @@ int listen_on(uint16_t port) {
     exit(EXIT_FAILURE);
   }
 
-  printf("Listening on port %d...\n", port);
+  logmsg("Listening on port %d...\n", port);
   return sock;
 }
 
@@ -224,11 +242,11 @@ uint8_t throttle_pct(uint16_t val, const struct azipod_state_t *state) {
 void replicate_throttle(uint8_t pct, struct azipod_state_t *state) {
   if (state->side == PORT_SIDE
       && conf.replicate == PORT_SIDE) {
-    printf("Replicating Port to Starboard. Throttle: %u%%\n", pct);
+    logmsg("Replicating Port to Starboard. Throttle: %u%%\n", pct);
     emit(joy_sb, ABS_X, pct);
   } else if (state->side == STARBOARD_SIDE
           && conf.replicate == STARBOARD_SIDE) {
-    printf("Replicating Starboard to Port. Throttle: %u%%\n", pct);
+    logmsg("Replicating Starboard to Port. Throttle: %u%%\n", pct);
     emit(joy_port, ABS_X, pct);
   }
 }
@@ -236,11 +254,11 @@ void replicate_throttle(uint8_t pct, struct azipod_state_t *state) {
 void replicate_rotary(uint16_t angle, struct azipod_state_t *state) {
   if (state->side == PORT_SIDE
       && conf.replicate == PORT_SIDE) {
-    printf("Replicating Port to Starboard. Rotary: %u°\n", angle);
+    logmsg("Replicating Port to Starboard. Rotary: %u°\n", angle);
     emit(joy_sb, ABS_RX, angle);
   } else if (state->side == STARBOARD_SIDE
           && conf.replicate == STARBOARD_SIDE) {
-    printf("Replicating Starboard to Port. Rotary: %u°\n", angle);
+    logmsg("Replicating Starboard to Port. Rotary: %u°\n", angle);
     emit(joy_port, ABS_RX, angle);
   }
 }
@@ -268,7 +286,7 @@ void update_throttle(struct azipod_state_t *state, const struct packet_t packet)
     if (emit(select_joy(state->side), ABS_X, pct)) {
       state->throttle_value = throttle;
 
-      printf("%s Throttle: %u (%u%%)\n",
+      logmsg("%s Throttle: %u (%u%%)\n",
              state->side == PORT_SIDE ? "Port" : "Starboard",
              throttle, pct);
 
@@ -285,7 +303,7 @@ void update_rotary(struct azipod_state_t *state, const struct packet_t packet) {
     if (emit(select_joy(state->side), ABS_RX, angle)) {
       state->rotary_angle = angle;
 
-      printf("%s Rotary %u°\n",
+      logmsg("%s Rotary %u°\n",
              state->side == PORT_SIDE ? "Port" : "Starboard",
              angle);
 
@@ -305,7 +323,7 @@ bool check_delta(uint16_t packet_id, uint32_t last_packet_id) {
   if (d == 1) {
     return true;
   } else if (d > 1 && d < 0x800) {
-    printf("Missing %d packet(s)\n", d-1);
+    logmsg("Missing %d packet(s)\n", d-1);
     return true;
   } else {
     return false; // out of order / too old
@@ -315,7 +333,7 @@ bool check_delta(uint16_t packet_id, uint32_t last_packet_id) {
 void on_data(struct packet_t packet, struct azipod_state_t *state) {
   if (check_delta(packet.id, state->last_packet_id)) {
     state->last_packet_id = packet.id;
-    /* printf("Raw %s throttle: %d; angle: %d.\n", */
+    /* logmsg("Raw %s throttle: %d; angle: %d.\n", */
     /*        state->side == PORT_SIDE ? "Port" : "Starboard", */
     /*        packet.throttle, packet.angle); */
     update_throttle(state, packet);
@@ -451,7 +469,7 @@ void init_joys(void) {
 }
 
 void cleanup(void) {
-  printf("Cleaning things up..\n");
+  logmsg("Cleaning things up..\n");
   audio_cleanup();
   destroy_joys();
   if (sock >= 0) {
@@ -656,23 +674,23 @@ int read_config(struct azipod_conf_t *cfg, const char *path) {
 }
 
 void print_conf(const struct azipod_conf_t cfg) {
-  printf("Configuration:\n");
-  printf(" * udp_port               = %d\n", cfg.udp_port);
-  printf(" * port_throttle_min      = %d\n", cfg.port_throttle_min);
-  printf(" * port_throttle_max      = %d\n", cfg.port_throttle_max);
-  printf(" * port_throttle_mid      = %d\n", cfg.port_throttle_mid);
-  printf(" * port_throttle_deadband = %d\n", cfg.port_throttle_deadband);
-  printf(" * port_throttle_invert   = %s\n", cfg.port_throttle_invert ? "true" : "false");
-  printf(" * port_rotary_neutral    = %d\n", cfg.port_rotary_neutral);
-  printf(" * sb_throttle_min        = %d\n", cfg.sb_throttle_min);
-  printf(" * sb_throttle_max        = %d\n", cfg.sb_throttle_max);
-  printf(" * sb_throttle_mid        = %d\n", cfg.sb_throttle_mid);
-  printf(" * sb_throttle_deadband   = %d\n", cfg.sb_throttle_deadband);
-  printf(" * sb_rotary_neutral      = %d\n", cfg.sb_rotary_neutral);
-  printf(" * sb_throttle_invert     = %s\n", cfg.sb_throttle_invert ? "true" : "false");
-  printf(" * neutral_snd            = %s\n", cfg.neutral_snd);
-  printf(" * boundary_snd           = %s\n", cfg.boundary_snd);
-  printf(" * replicate              = %s\n", cfg.replicate == STARBOARD_SIDE
+  logmsg("Configuration:\n");
+  logmsg(" * udp_port               = %d\n", cfg.udp_port);
+  logmsg(" * port_throttle_min      = %d\n", cfg.port_throttle_min);
+  logmsg(" * port_throttle_max      = %d\n", cfg.port_throttle_max);
+  logmsg(" * port_throttle_mid      = %d\n", cfg.port_throttle_mid);
+  logmsg(" * port_throttle_deadband = %d\n", cfg.port_throttle_deadband);
+  logmsg(" * port_throttle_invert   = %s\n", cfg.port_throttle_invert ? "true" : "false");
+  logmsg(" * port_rotary_neutral    = %d\n", cfg.port_rotary_neutral);
+  logmsg(" * sb_throttle_min        = %d\n", cfg.sb_throttle_min);
+  logmsg(" * sb_throttle_max        = %d\n", cfg.sb_throttle_max);
+  logmsg(" * sb_throttle_mid        = %d\n", cfg.sb_throttle_mid);
+  logmsg(" * sb_throttle_deadband   = %d\n", cfg.sb_throttle_deadband);
+  logmsg(" * sb_rotary_neutral      = %d\n", cfg.sb_rotary_neutral);
+  logmsg(" * sb_throttle_invert     = %s\n", cfg.sb_throttle_invert ? "true" : "false");
+  logmsg(" * neutral_snd            = %s\n", cfg.neutral_snd);
+  logmsg(" * boundary_snd           = %s\n", cfg.boundary_snd);
+  logmsg(" * replicate              = %s\n", cfg.replicate == STARBOARD_SIDE
          ? "STARBOARD"
          : (cfg.replicate == PORT_SIDE ? "PORT" : "NONE"));
 }
